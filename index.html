@@ -29,6 +29,7 @@
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#101418);--ink:light-dark(#101418,#eef0f3);--sub:light-dark(#5a6573,#a3adba);--line:light-dark(#e3e6ea,#2a313a);--y:#ffd84a;--yk:#101418;--card:light-dark(#ffffff,#181e25);--soft:light-dark(#f5f6f8,#161b21)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 html{scroll-padding-top:72px;scroll-behavior:smooth}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Pretendard,"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;overflow-x:clip;word-break:keep-all}
 .band{padding:clamp(28px,4vw,64px) max(5vw,16px)}
@@ -168,7 +169,7 @@ details p{margin:0 0 16px;color:var(--sub)}
     <details><summary>상담은 어떻게 진행되나요?</summary><p>전화 또는 문자로 상황을 알려 주시면 세무사가 직접 확인 후 연락드립니다. 필요하면 일정을 잡아 대면 상담으로 이어집니다.</p></details>
     <details><summary>무엇을 준비하면 좋을까요?</summary><p>등기부등본, 매매·취득 계약서, 가족관계, 신고 기한처럼 사안의 기본 사실을 정리해 두시면 상담이 빨라집니다.</p></details>
     <details><summary>상담 내용이 곧 신고 대리인가요?</summary><p>상담은 세법 규정과 일반적인 처리 방향을 안내하는 단계입니다. 실제 신고서 작성·제출이나 세무조사 대응은 자료 검토 후 별도 수임 절차로 진행합니다.</p></details>
-    <details><summary>개인정보는 어떻게 다루나요?</summary><p>상담 신청서에 적은 이름과 연락처는 회신 목적으로만 사용합니다. 이 페이지는 입력 내용을 서버에 저장하지 않으며, 작성하신 내용은 직접 보내시는 문자로만 전달됩니다.</p></details>
+    <details><summary>개인정보는 어떻게 다루나요?</summary><p>상담 신청서에 적은 이름과 연락처는 회신 목적으로만 사용합니다. 신청 내용은 이메일 전송 서비스를 거쳐 세무사의 이메일로만 전달됩니다.</p></details>
   </div>
 </div></section>
 
@@ -196,7 +197,7 @@ textarea{min-height:140px;resize:vertical}
 <section class="band desk" id="desk"><div class="wrap">
   <div class="intro">
     <h2>상담 신청</h2>
-    <p>신청서를 작성하면 보낼 문자 내용이 만들어집니다. 문자 앱으로 바로 보내거나, 복사해서 원하는 방법으로 보내 주세요.</p>
+    <p>신청서를 작성하고 신청하기를 누르면 세무사에게 바로 전달됩니다. 내용을 확인한 뒤 남겨 주신 연락처로 연락드립니다.</p>
     <div style="opacity:.8;font-size:15px">상담 전화</div>
     <a class="big tel-link phone-text" href="#"></a>
     <p style="font-size:14px">평일 업무시간 외에는 문자를 남겨 주시면 확인 후 연락드립니다.</p>
@@ -213,11 +214,13 @@ textarea{min-height:140px;resize:vertical}
     <div><label for="msg">상담 내용</label><textarea id="msg" placeholder="예) 아버지 명의 아파트를 상속받았는데 1년 안에 팔면 양도세가 어떻게 되는지 궁금합니다."></textarea></div>
     <label class="chk"><input type="checkbox" id="agree"><span>회신을 위해 성함과 연락처를 사용하는 데 동의합니다.</span></label>
     <p class="err" id="err" aria-live="polite"></p>
-    <button class="btn" type="submit">신청 내용 만들기</button>
+    <input type="text" id="hp" name="_honey" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
+    <button class="btn" type="submit" id="go">상담 신청하기</button>
     <div class="out" id="out">
+      <p id="res" style="margin:0 0 10px;font-weight:800;font-size:18px"></p>
       <pre id="txt"></pre>
-      <div class="acts"><a class="btn y" id="send" href="#">문자로 보내기</a><button class="btn ghost" type="button" id="copy">내용 복사</button><button class="btn ghost" type="button" id="edit">다시 쓰기</button></div>
-      <p class="note" id="cnote" style="margin-top:10px">문자 앱이 열리지 않으면 내용을 복사해 <span class="phone-text"></span>으로 보내 주세요.</p>
+      <div class="acts"><button class="btn ghost" type="button" id="edit">새 신청 작성</button><a class="btn ghost" id="send" href="#" hidden>문자로 보내기</a><button class="btn ghost" type="button" id="copy" hidden>내용 복사</button></div>
+      <p class="note" id="cnote" style="margin-top:10px" hidden>전송이 되지 않으면 내용을 복사해 <span class="phone-text"></span>으로 문자 보내 주세요.</p>
     </div>
     <p class="note">상담은 일반적인 세법 안내이며, 구체적인 신고·자문은 자료 검토 후 정식 수임으로 진행됩니다.</p>
   </form>
@@ -250,26 +253,56 @@ try { const d = JSON.parse(localStorage.getItem(KEY) || '{}'); for (const k of f
 f.addEventListener('input', () => {
   try { const d = {}; for (const k of fields) d[k] = $(k).value; localStorage.setItem(KEY, JSON.stringify(d)); } catch (e) {}
 });
-f.addEventListener('submit', e => {
+const ENDPOINT = 'https://formsubmit.co/ajax/threepeople_tax@naver.com';
+const show = (ok, msg, body) => {
+  $('res').textContent = msg;
+  $('res').style.color = ok ? '' : '#d23a2a';
+  $('txt').textContent = body;
+  $('send').hidden = ok; $('copy').hidden = ok; $('cnote').hidden = ok;
+  $('send').href = sms(body);
+  out.classList.add('on');
+  out.scrollIntoView({ block: 'nearest' });
+};
+f.addEventListener('submit', async e => {
   e.preventDefault();
   const v = k => $(k).value.trim();
   if (!v('nm')) { err.textContent = '성함을 적어 주세요.'; $('nm').focus(); return; }
   if (v('ph').replace(/\D/g, '').length < 9) { err.textContent = '회신받을 연락처를 확인해 주세요.'; $('ph').focus(); return; }
   if (v('msg').length < 5) { err.textContent = '상담 내용을 조금 더 적어 주세요.'; $('msg').focus(); return; }
   if (!$('agree').checked) { err.textContent = '연락처 사용 동의에 체크해 주세요.'; return; }
+  if ($('hp').value) return;
   err.textContent = '';
   const body = '[세무 열린상담실 상담 신청]\n성함: ' + v('nm') + '\n연락처: ' + v('ph') + '\n분야: ' + v('cat') + '\n연락 편한 시간: ' + v('tm') + '\n\n' + v('msg');
-  $('txt').textContent = body;
-  $('send').href = sms(body);
-  out.classList.add('on');
-  out.scrollIntoView({ block: 'nearest' });
+  const go = $('go');
+  go.disabled = true; go.textContent = '보내는 중…';
+  try {
+    const r = await fetch(ENDPOINT, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+      body: JSON.stringify({
+        _subject: '[세무 열린상담실] ' + v('cat') + ' 상담 신청 - ' + v('nm'),
+        _template: 'table',
+        '성함': v('nm'), '연락처': v('ph'), '상담 분야': v('cat'), '연락 편한 시간': v('tm'), '상담 내용': v('msg')
+      })
+    });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || String(j.success) === 'false') throw new Error(j.message || 'send failed');
+    show(true, '접수되었습니다. 확인 후 남겨 주신 연락처로 연락드리겠습니다.', body);
+    try { localStorage.removeItem(KEY); } catch (e2) {}
+    f.querySelectorAll('input:not([type=checkbox]),textarea').forEach(el => { if (el.id !== 'hp') el.value = ''; });
+    $('agree').checked = false;
+  } catch (ex) {
+    show(false, '전송에 실패했습니다. 아래 내용을 문자로 보내 주세요.', body);
+  } finally {
+    go.disabled = false; go.textContent = '상담 신청하기';
+  }
 });
 $('copy').addEventListener('click', async () => {
   try { await navigator.clipboard.writeText($('txt').textContent); $('copy').textContent = '복사됨'; }
   catch (e) { $('copy').textContent = '길게 눌러 직접 복사해 주세요'; }
   setTimeout(() => { $('copy').textContent = '내용 복사'; }, 2200);
 });
-$('edit').addEventListener('click', () => { out.classList.remove('on'); $('msg').focus(); });
+$('edit').addEventListener('click', () => { out.classList.remove('on'); $('nm').focus(); });
 }
 </script>
 </body>
